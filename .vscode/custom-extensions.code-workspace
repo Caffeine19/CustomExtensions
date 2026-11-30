@@ -29,6 +29,10 @@
       "path": "../packages/endel",
     },
     {
+      "name": "automator",
+      "path": "../packages/automator",
+    },
+    {
       "name": "hammerwm",
       "path": "../packages/hammerwm",
     },
