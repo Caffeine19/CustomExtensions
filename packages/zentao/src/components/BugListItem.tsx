@@ -36,7 +36,7 @@ export function BugListItem({
   return (
     <List.Item
       icon={getBugStatusIconConfig(bug.status)}
-      title={bug.title}
+      title={`#${bug.id} - ${bug.title}`}
       subtitle={selectedProduct ? undefined : bug.product}
       accessories={[
         ...(bug.deadline
