@@ -33,6 +33,7 @@ set cancelPending to (item 1 of arguments is "cancel")
 set paneLabels to {"Kerio Control VPN Client", "Persistent connection", "持续连接"}
 set connectLabels to {"Connect", "连接"}
 set disconnectLabels to {"Disconnect", "断开"}
+set containerRoles to {"AXGroup", "AXScrollArea", "AXSplitGroup", "AXToolbar", "AXOutline", "AXSheet", "AXDrawer"}
 
 tell application "System Events"
     repeat 16 times
@@ -41,19 +42,36 @@ tell application "System Events"
             tell item 1 of settingsProcesses
                 if exists window 1 then
                     set paneFound to false
+                    try
+                        set paneFound to (name of window 1) is in paneLabels
+                    end try
                     set connectButton to missing value
                     set disconnectButton to missing value
-                    set controls to entire contents of window 1
-                    repeat with controlRef in controls
-                        try
-                            set controlName to (name of controlRef) as text
-                            if controlName is in paneLabels then set paneFound to true
-                            if role of controlRef is "AXButton" then
-                                if controlName is in connectLabels then set connectButton to contents of controlRef
-                                if controlName is in disconnectLabels then set disconnectButton to contents of controlRef
-                            end if
-                        end try
-                    end repeat
+                    -- Pruned walk instead of \`entire contents\`: only container
+                    -- roles are expanded, and the walk stops once the pane and an
+                    -- action button are known.
+                    try
+                        set remaining to UI elements of window 1
+                        repeat while (count of remaining) > 0
+                            set el to item 1 of remaining
+                            set remaining to rest of remaining
+                            try
+                                set elRole to role of el
+                                if elRole is "AXButton" then
+                                    set elName to name of el as text
+                                    if elName is in connectLabels and connectButton is missing value then set connectButton to el
+                                    if elName is in disconnectLabels and disconnectButton is missing value then set disconnectButton to el
+                                else if elRole is in containerRoles then
+                                    set remaining to (UI elements of el) & remaining
+                                else if not paneFound then
+                                    set elName to name of el as text
+                                    if elName is in paneLabels then set paneFound to true
+                                end if
+                            end try
+                            if paneFound and connectButton is not missing value then exit repeat
+                            if paneFound and disconnectButton is not missing value then exit repeat
+                        end repeat
+                    end try
                     if paneFound then
                         if disconnectButton is not missing value then
                             if not cancelPending then return "disconnect-visible"
