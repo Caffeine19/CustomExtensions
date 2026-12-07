@@ -254,43 +254,50 @@ export async function selectSpaceById(spaceId: string) {
 
 /**
  * Shows the space in an existing window when some window is currently displaying it
- * (raising that window), otherwise opens the space in a new window.
+ * (raising that window, following it across macOS Spaces via Arc's Window menu),
+ * otherwise opens the space in a new window.
  */
 export async function switchToSpaceWindow(space: Space) {
   const wasRunning = isArcRunning();
   await ensureArcIsRunning();
 
-  const result = await runAppleScript(`
-    set _match to 0
-    set _index to 0
-
+  // Find a real Arc window (not a closed shell) currently showing the space.
+  // The window name is also Arc's Window-menu item label, which is the stable
+  // key for raising it (AX window titles drift and can go empty).
+  const output = (
+    (await runAppleScript(`
     tell application "Arc"
       repeat with _window in windows
-        -- Skip closed windows lingering in the list (visible:false); the index counts
-        -- only real windows so it matches System Events' window ordering.
         if (visible of _window) or (minimized of _window) then
-          set _index to _index + 1
           if (id of active space of _window) is equal to "${space.id}" then
-            set _match to _index
-            exit repeat
+            set _name to ""
+            try
+              set _name to name of _window
+            end try
+            if _name is missing value then set _name to ""
+            return "found|" & _name
           end if
         end if
       end repeat
+      return "none"
     end tell
+  `)) ?? ""
+  ).trim();
 
-    if _match > 0 then
-      tell application "System Events" to tell process "Arc"
-        set frontmost to true
-        perform action "AXRaise" of window _match
-      end tell
-      tell application "Arc" to activate
-      return "switched"
-    end if
-
-    return "none"
+  if (output.startsWith("found|")) {
+    const windowName = output.slice("found|".length);
+    if (!windowName) {
+      throw new Error("The Space's window has no name to switch to");
+    }
+    // Clicking the Window-menu item is Dock-like activation: macOS follows the
+    // window to its own Space. Failures surface as errors, no fallback.
+    await runAppleScript(`
+    tell application "Arc" to activate
+    delay 0.3
+    tell application "System Events" to tell process "Arc"
+      click menu item "${windowName.replace(/"/g, '""')}" of menu "Window" of menu bar 1
+    end tell
   `);
-
-  if (result.trim() === "switched") {
     return;
   }
 

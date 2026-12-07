@@ -73,8 +73,14 @@ function toKebabCase(name: string): string {
 export function getSpaceIcon(space: Space): Image.ImageLike {
   const icon = space.icon;
 
+  const tintColor = { light: "rgb(0, 0, 0, 0.35)", dark: "rgb(255, 255, 255, 0.6)" };
+  const defaultIcon = {
+    source: Icon.Layers,
+    tintColor,
+  };
+
   if (!icon) {
-    return Icon.Layers;
+    return defaultIcon;
   }
 
   if ("emoji" in icon) {
@@ -90,7 +96,7 @@ export function getSpaceIcon(space: Space): Image.ImageLike {
   return IONICONS_ASSETS.has(asset)
     ? {
         source: `space-icons/${asset}.svg`,
-        tintColor: { light: "rgb(0, 0, 0, 0.35)", dark: "rgb(255, 255, 255, 0.6)" },
+        tintColor,
       }
-    : Icon.Layers;
+    : defaultIcon;
 }
