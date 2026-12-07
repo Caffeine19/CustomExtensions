@@ -1,4 +1,4 @@
-import { Icon, Image } from "@raycast/api";
+import { Color, Icon, Image } from "@raycast/api";
 import { Space } from "./types";
 
 /** Whitelist of Ionicons assets (SVGs under assets/space-icons/, kebab-case file names). */
@@ -73,10 +73,10 @@ function toKebabCase(name: string): string {
 export function getSpaceIcon(space: Space): Image.ImageLike {
   const icon = space.icon;
 
-  const tintColor = { light: "rgb(0, 0, 0, 0.35)", dark: "rgb(255, 255, 255, 0.6)" };
+  // SecondaryText: the theme's "primary color, one step down" semantic color.
   const defaultIcon = {
     source: Icon.Layers,
-    tintColor,
+    tintColor: Color.SecondaryText,
   };
 
   if (!icon) {
@@ -90,13 +90,13 @@ export function getSpaceIcon(space: Space): Image.ImageLike {
   const asset = toKebabCase(icon.ionicon);
 
   /**
-   * Tinted like primary text but with reduced opacity so icons sit a step below the
-   * title. The dynamic color follows the active Raycast theme.
+   * Tinted with the theme's secondary text color so icons sit a step below the
+   * title and follow the active Raycast theme.
    */
   return IONICONS_ASSETS.has(asset)
     ? {
         source: `space-icons/${asset}.svg`,
-        tintColor,
+        tintColor: Color.SecondaryText,
       }
     : defaultIcon;
 }

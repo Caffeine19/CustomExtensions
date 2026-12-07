@@ -5,6 +5,7 @@
 - Make the space window action dynamic: "Switch to Space's Window" raises the window currently showing the space, "Open Space in New Window" opens one when no window shows the space
 - Window switching clicks the matching Arc Window-menu item (Dock-like activation), so it follows the window across macOS Spaces; failures surface as errors instead of silently opening another window
 - Tag spaces that have an active window in the "Search Spaces" list
+- Tint default and Ionicons space icons with the theme's secondary text color instead of hardcoded black/white
 
 ## [Show space icons and read spaces from Arc's sidebar database] - 2026-09-29
 
