@@ -144,7 +144,7 @@
         {
           "name": "openInNewWindow",
           "title": "Open in New Window",
-          "description": "Make 'Open Space in New Window' the primary action instead of 'Open Space'",
+          "description": "Make the space window action ('Switch to Space's Window' or 'Open Space in New Window') the primary action instead of 'Open Space'",
           "type": "checkbox",
           "required": false,
           "default": false,

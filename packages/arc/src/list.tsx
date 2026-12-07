@@ -1,12 +1,12 @@
-import { Action, ActionPanel, Image, List, showToast, Toast, Icon, open, showInFinder } from "@raycast/api";
+import { Action, ActionPanel, Image, List, showToast, Toast, Icon, open, showInFinder, Color } from "@raycast/api";
 import { getFavicon, MutatePromise } from "@raycast/utils";
 import {
   CopyLinkActionSection,
   CreateQuickLinkActionSection,
   EditTabActionSection,
   OpenLinkActionSections,
+  OpenOrSwitchSpaceWindowAction,
   OpenSpaceAction,
-  OpenSpaceInNewWindowAction,
 } from "./actions";
 import { searchSpacesPreferences } from "./preferences";
 import { getSpaceIcon } from "./space-icons";
@@ -38,17 +38,29 @@ export function SpaceListItem(props: { space: Space }) {
     <List.Item
       icon={getSpaceIcon(props.space)}
       title={getSpaceTitle(props.space)}
+      accessories={
+        props.space.hasActiveWindow
+          ? [
+              {
+                tag: {
+                  value: "Active",
+                  color: Color.Blue,
+                },
+              },
+            ]
+          : []
+      }
       actions={
         <ActionPanel>
           {searchSpacesPreferences.openInNewWindow ? (
             <>
-              <OpenSpaceInNewWindowAction space={props.space} />
+              <OpenOrSwitchSpaceWindowAction space={props.space} />
               <OpenSpaceAction space={props.space} />
             </>
           ) : (
             <>
               <OpenSpaceAction space={props.space} />
-              <OpenSpaceInNewWindowAction space={props.space} />
+              <OpenOrSwitchSpaceWindowAction space={props.space} />
             </>
           )}
           <ActionPanel.Section>

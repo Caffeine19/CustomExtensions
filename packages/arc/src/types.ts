@@ -23,6 +23,8 @@ export type Space = {
   id: string;
   title?: string;
   isActive: boolean;
+  /** True when some Arc window is currently showing this space (its `active space`). */
+  hasActiveWindow: boolean;
   icon?: SpaceIcon;
 };
 

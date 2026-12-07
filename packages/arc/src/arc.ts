@@ -252,30 +252,95 @@ export async function selectSpaceById(spaceId: string) {
   `);
 }
 
+/**
+ * Shows the space in an existing window when some window is currently displaying it
+ * (raising that window), otherwise opens the space in a new window.
+ */
+export async function switchToSpaceWindow(space: Space) {
+  const wasRunning = isArcRunning();
+  await ensureArcIsRunning();
+
+  const result = await runAppleScript(`
+    set _match to 0
+    set _index to 0
+
+    tell application "Arc"
+      repeat with _window in windows
+        -- Skip closed windows lingering in the list (visible:false); the index counts
+        -- only real windows so it matches System Events' window ordering.
+        if (visible of _window) or (minimized of _window) then
+          set _index to _index + 1
+          if (id of active space of _window) is equal to "${space.id}" then
+            set _match to _index
+            exit repeat
+          end if
+        end if
+      end repeat
+    end tell
+
+    if _match > 0 then
+      tell application "System Events" to tell process "Arc"
+        set frontmost to true
+        perform action "AXRaise" of window _match
+      end tell
+      tell application "Arc" to activate
+      return "switched"
+    end if
+
+    return "none"
+  `);
+
+  if (result.trim() === "switched") {
+    return;
+  }
+
+  if (!wasRunning) {
+    // The cold launch already created a window; show the space there instead of spawning a second one.
+    await selectSpace(space);
+    return;
+  }
+
+  await makeNewWindow({ space });
+}
+
 export async function getSpaces(): Promise<Space[] | undefined> {
   const spaces = await readSidebarSpaces();
   if (!spaces) {
     return undefined;
   }
 
-  // isActive is per-window live UI state (not stored in the JSON); only this bit goes through AppleScript.
-  // When Arc is not running, every space stays inactive.
+  // isActive/hasActiveWindow are per-window live UI state (not stored in the JSON); only this bit goes through AppleScript.
+  // When Arc is not running, every space stays inactive and has no window.
   if (!isArcRunning()) {
     return spaces;
   }
 
   try {
+    // One call returning each window's active space id, front window first.
+    // Closed windows linger in Arc's AppleScript list (visible:false) and must be skipped.
     const response = await runAppleScript(`
     tell application "Arc"
       if (count of windows) is 0 then return ""
-      tell front window
-        return id of active space
-      end tell
+      set _ids to ""
+      repeat with _window in windows
+        if (visible of _window) or (minimized of _window) then
+          set _ids to _ids & (id of active space of _window) & ","
+        end if
+      end repeat
+      return _ids
     end tell
   `);
-    const activeSpaceId = (response || "").trim();
+    const activeSpaceIds = (response || "")
+      .split(",")
+      .map((id) => id.trim())
+      .filter(Boolean);
+    const frontActiveSpaceId = activeSpaceIds[0] ?? "";
 
-    return spaces.map((space) => ({ ...space, isActive: activeSpaceId !== "" && space.id === activeSpaceId }));
+    return spaces.map((space) => ({
+      ...space,
+      isActive: frontActiveSpaceId !== "" && space.id === frontActiveSpaceId,
+      hasActiveWindow: activeSpaceIds.includes(space.id),
+    }));
   } catch {
     return spaces;
   }

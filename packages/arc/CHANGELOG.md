@@ -1,5 +1,10 @@
 # Arc Changelog
 
+## [Open or switch to a space's window in Search Spaces] - {PR_MERGE_DATE}
+
+- Make the space window action dynamic: "Switch to Space's Window" raises the window currently showing the space, "Open Space in New Window" opens one when no window shows the space
+- Tag spaces that have an active window in the "Search Spaces" list
+
 ## [Show space icons and read spaces from Arc's sidebar database] - 2026-09-29
 
 - Show each space's native Arc icon (emoji or Ionicons glyph) in "Search Spaces", the menu bar, and the "Open in Space" submenu

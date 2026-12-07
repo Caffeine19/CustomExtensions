@@ -11,6 +11,7 @@ import {
   reloadTab,
   selectSpace,
   selectTab,
+  switchToSpaceWindow,
 } from "./arc";
 import { getSpaceIcon } from "./space-icons";
 import { Space, Tab } from "./types";
@@ -141,17 +142,23 @@ export function OpenSpaceAction(props: { space: Space }) {
   return <Action icon={Icon.Sidebar} title="Open Space" onAction={handleAction} />;
 }
 
-export function OpenSpaceInNewWindowAction(props: { space: Space }) {
+export function OpenOrSwitchSpaceWindowAction(props: { space: Space }) {
   async function handleAction() {
     try {
-      await makeNewWindow({ space: props.space });
+      await switchToSpaceWindow(props.space);
       closeMainWindow();
     } catch (e) {
-      await showFailureToast(e, { title: "Failed opening Space in new window" });
+      await showFailureToast(e, { title: "Failed opening or switching to Space's window" });
     }
   }
 
-  return <Action icon={Icon.AppWindow} title="Open Space in New Window" onAction={handleAction} />;
+  return (
+    <Action
+      icon={Icon.AppWindow}
+      title={props.space.hasActiveWindow ? "Switch to Space's Window" : "Open Space in New Window"}
+      onAction={handleAction}
+    />
+  );
 }
 
 const browserBundleIds = new Set([

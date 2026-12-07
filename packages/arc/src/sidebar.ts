@@ -77,6 +77,7 @@ export async function readSidebarSpaces(): Promise<Space[] | undefined> {
         id: entry.id,
         title: entry.title,
         isActive: false,
+        hasActiveWindow: false,
         icon: parseIcon(entry.customInfo?.iconType),
       });
     }
