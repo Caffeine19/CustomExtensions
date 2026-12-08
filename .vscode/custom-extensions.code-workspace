@@ -21,6 +21,14 @@
       "path": "../packages/copilot",
     },
     {
+      "name": "darlendar",
+      "path": "../packages/darlendar",
+    },
+    {
+      "name": "device-battery-monitor",
+      "path": "../packages/device-battery-monitor",
+    },
+    {
       "name": "dingtalk",
       "path": "../packages/dingtalk",
     },
@@ -33,8 +41,16 @@
       "path": "../packages/automator",
     },
     {
+      "name": "extensions-gallery",
+      "path": "../packages/extensions-gallery",
+    },
+    {
       "name": "hammerwm",
       "path": "../packages/hammerwm",
+    },
+    {
+      "name": "in-app-shortcuts",
+      "path": "../packages/in-app-shortcuts",
     },
     {
       "name": "kerio",
@@ -61,12 +77,16 @@
       "path": "../packages/pointer-control",
     },
     {
+      "name": "raycast-session-bridge",
+      "path": "../packages/raycast-session-bridge",
+    },
+    {
       "name": "restart-without-reopen",
       "path": "../packages/restart-without-reopen",
     },
     {
-      "name": "universol-control",
-      "path": "../packages/universol-control",
+      "name": "universal-control",
+      "path": "../packages/universal-control",
     },
     {
       "name": "which-key",
