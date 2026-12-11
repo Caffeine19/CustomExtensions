@@ -34,6 +34,14 @@
       "interval": "15s"
     }
   ],
+  "widgets": [
+    {
+      "name": "active-sessions",
+      "title": "Copilot Sessions",
+      "description": "VS Code Copilot chat sessions that need your attention first, with their latest activity.",
+      "interval": "1m"
+    }
+  ],
   "preferences": [
     {
       "name": "vscodeVariant",
@@ -96,7 +104,7 @@
   ],
   "dependencies": {
     "@microsoft/agent-host-protocol": "^1.0.0",
-    "@raycast/api": "^1.104.9",
+    "@raycast/api": "^2.16.1",
     "@raycast/utils": "^1.17.0",
     "dayjs": "^1.11.13",
     "drizzle-orm": "1.0.0-rc.5",

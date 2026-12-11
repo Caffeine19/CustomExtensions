@@ -41,7 +41,7 @@
     }
   ],
   "dependencies": {
-    "@raycast/api": "^1.104.12",
+    "@raycast/api": "^2.16.1",
     "@raycast/utils": "^1.17.0",
     "dayjs": "^1.11.13",
     "effect": "^3.19.19",

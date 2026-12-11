@@ -248,7 +248,7 @@
     }
   ],
   "dependencies": {
-    "@raycast/api": "^1.104.4",
+    "@raycast/api": "^2.16.1",
     "@raycast/utils": "^2.2.2",
     "@spotxyz/macos-audio-devices": "1.5.0",
     "execa": "^9.6.1"

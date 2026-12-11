@@ -18,7 +18,7 @@
     }
   ],
   "dependencies": {
-    "@raycast/api": "^1.104.25",
+    "@raycast/api": "^2.16.1",
     "@raycast/utils": "^1.17.0",
     "radash": "^12.1.1"
   },
