@@ -32,11 +32,18 @@
       "description": "Show active VS Code Copilot chat sessions in the macOS menu bar.",
       "mode": "menu-bar",
       "interval": "15s"
+    },
+    {
+      "name": "test",
+      "title": "Test Command",
+      "subtitle": "VS Code Copilot",
+      "description": "A test command for showing a toast.",
+      "mode": "no-view"
     }
   ],
   "widgets": [
     {
-      "name": "active-sessions",
+      "name": "activeSessionsWidget",
       "title": "Copilot Sessions",
       "description": "VS Code Copilot chat sessions that need your attention first, with their latest activity.",
       "interval": "1m"

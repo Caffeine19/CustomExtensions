@@ -1,5 +1,9 @@
 # Copilot Changelog
 
+## [Add Root Search widget] - {PR_MERGE_DATE}
+
+- Add a "Copilot Sessions" widget for Raycast's Root Search, ordered like List Chat Sessions: sessions waiting for your input first, then the rest newest first, each with a status badge and its latest activity; clicking one opens it in VS Code
+
 ## [Add Copilot Harness session support] - {PR_MERGE_DATE}
 
 - List Copilot Harness (Agent Host) sessions alongside local VS Code chat sessions, with live status, provider and fork badges
