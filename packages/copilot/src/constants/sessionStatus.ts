@@ -44,7 +44,7 @@ export const STATUS_CONFIG: Record<ChatStatus, BadgeConfig> = {
   archived: {
     label: "Archived",
     icon: Icon.Tray,
-    color: Color.Blue,
+    color: Color.SecondaryText,
   },
 };
 

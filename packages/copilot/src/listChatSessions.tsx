@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Color, Icon, List, LocalStorage } from "@raycast/api";
 
 import dayjs, { type Dayjs } from "dayjs";
-import { fork, group } from "radash";
+import { alphabetical, fork, group, unique } from "radash";
 
 import { SessionActions } from "./components/actions";
 import { AUTOMATION_BADGE, FORK_BADGE, PENDING_BADGE, STATUS_CONFIG } from "./constants/sessionStatus";
@@ -14,7 +14,6 @@ import "./utils/dayjsSetup";
 import {
   sessionChatStatus,
   sessionHasPendingEdits,
-  sessionId,
   sessionIsAutomation,
   sessionIsForked,
   sessionIsWorkspaceless,
@@ -69,10 +68,12 @@ export default function Command() {
   // Extract unique workspace names for the dropdown (only from non-empty sessions).
   // Workspace-less sessions get their own "Chats" section instead of polluting the list.
   const nonEmpty = useMemo(() => sessions?.filter((s) => sessionChatStatus(s) !== "empty") ?? [], [sessions]);
+
   const workspaces = useMemo(() => {
-    const names = new Set(nonEmpty.filter((s) => !sessionIsWorkspaceless(s)).map(sessionWorkspaceName));
-    return Array.from(names).sort((a, b) => a.localeCompare(b));
+    const names = unique(nonEmpty.filter((s) => !sessionIsWorkspaceless(s)).map(sessionWorkspaceName));
+    return alphabetical(names, (name) => name);
   }, [nonEmpty]);
+
   const workspacelessCount = useMemo(() => nonEmpty.filter(sessionIsWorkspaceless).length, [nonEmpty]);
 
   const filteredSessions = useMemo(() => {
@@ -95,8 +96,7 @@ export default function Command() {
         (s) =>
           sessionTitle(s).toLowerCase().includes(query) ||
           sessionWorkspaceName(s).toLowerCase().includes(query) ||
-          sessionWorkspacePath(s).toLowerCase().includes(query) ||
-          sessionId(s).toLowerCase().includes(query),
+          sessionWorkspacePath(s).toLowerCase().includes(query),
       );
     }
 
@@ -115,7 +115,7 @@ export default function Command() {
   return (
     <List
       isLoading={isLoading}
-      searchBarPlaceholder="Search sessions by title, workspace, or ID..."
+      searchBarPlaceholder="Search sessions by title or workspace..."
       searchText={searchText}
       onSearchTextChange={setSearchText}
       searchBarAccessory={
