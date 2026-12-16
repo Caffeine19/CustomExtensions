@@ -23,10 +23,10 @@
     {
       "name": "format",
       "title": "Menu Bar Date Format",
-      "description": "dayjs format string shown in the menu bar title, e.g. YYYY/MM/DD",
+      "description": "dayjs format string shown in the menu bar title, e.g. ${MM}/${DD} · Day ${E} (E = ISO weekday 1-7)",
       "type": "textfield",
       "required": false,
-      "default": "YYYY/MM/DD"
+      "default": "${MM}/${DD} · Day ${E}"
     },
     {
       "name": "listFormat",
