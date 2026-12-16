@@ -61,6 +61,10 @@ export async function setFolderActionEnabled(id: string, enabled: boolean): Prom
   await runPython(["set", id, String(enabled)]);
 }
 
+export async function setScriptEnabled(folderId: string, scriptId: string, enabled: boolean): Promise<void> {
+  await runPython(["set-script", folderId, scriptId, String(enabled)]);
+}
+
 export async function setAllFolderActionsEnabled(enabled: boolean): Promise<void> {
   await runPython(["set-global", String(enabled)]);
 }

@@ -11,6 +11,8 @@ The Folder Actions dispatcher LaunchAgent is then restarted to pick the change u
 Commands:
   list                        Print JSON describing every registered Folder Action.
   set <id> <true|false>       Enable/disable the Folder Action whose bookmark matches <id>.
+  set-script <folder-id> <script-id> <true|false>
+                              Enable/disable one workflow attached to a Folder Action.
   set-global <true|false>     Enable/disable every Folder Action at once.
 """
 
@@ -77,7 +79,7 @@ def commit(outer: dict) -> None:
     )
 
 
-def read_back_enabled(folder_id: str | None) -> bool | None:
+def read_back_enabled(folder_id: str | None, script_id: str | None = None) -> bool | None:
     """Re-read the plist and return the flag we just wrote (None for the global switch)."""
     outer = load_plist()
     if folder_id is None:
@@ -86,8 +88,14 @@ def read_back_enabled(folder_id: str | None) -> bool | None:
     root = objects[inner["$top"]["root"].data]
     for folder_uid in root["NS.objects"]:
         folder = objects[folder_uid.data]
-        if bookmark_id(objects[folder["bookmark"].data]) == folder_id:
+        if bookmark_id(objects[folder["bookmark"].data]) != folder_id:
+            continue
+        if script_id is None:
             return bool(objects[folder["enabled"].data])
+        for script_uid in objects[folder["scripts"].data]["NS.objects"]:
+            script = objects[script_uid.data]
+            if bookmark_id(objects[script["bookmark"].data]) == script_id:
+                return bool(objects[script["enabled"].data])
     return None
 
 
@@ -235,6 +243,14 @@ def find_folder(objects: list, root: dict, folder_id: str) -> dict:
     fail(f"no Folder Action matches id {folder_id}")
 
 
+def find_script(objects: list, folder: dict, script_id: str) -> dict:
+    for script_uid in objects[folder["scripts"].data]["NS.objects"]:
+        script = objects[script_uid.data]
+        if bookmark_id(objects[script["bookmark"].data]) == script_id:
+            return script
+    fail(f"no workflow matches id {script_id}")
+
+
 def set_flag(flag_owner: dict, key: str, want: bool, objects: list) -> None:
     """Point `key` at a freshly appended bool so shared references stay untouched."""
     objects.append(want)
@@ -258,6 +274,29 @@ def cmd_set(args: argparse.Namespace) -> None:
     commit(outer)
 
     verified = read_back_enabled(args.id)
+    if verified != want:
+        fail(f"write did not stick: expected {want}, read back {verified}")
+    print(json.dumps({"changed": True, "enabled": want}))
+
+
+def cmd_set_script(args: argparse.Namespace) -> None:
+    want = args.value == "true"
+    outer = load_plist()
+    inner, objects = load_inner(outer)
+    root = objects[inner["$top"]["root"].data]
+    folder = find_folder(objects, root, args.folder_id)
+    script = find_script(objects, folder, args.script_id)
+
+    if bool(objects[script["enabled"].data]) == want:
+        print(json.dumps({"changed": False, "enabled": want}))
+        return
+
+    set_flag(script, "enabled", want, objects)
+    inner["$objects"] = objects
+    outer["folderActions"] = plistlib.dumps(inner, fmt=plistlib.FMT_BINARY)
+    commit(outer)
+
+    verified = read_back_enabled(args.folder_id, args.script_id)
     if verified != want:
         fail(f"write did not stick: expected {want}, read back {verified}")
     print(json.dumps({"changed": True, "enabled": want}))
@@ -293,6 +332,12 @@ def main() -> None:
     set_parser.add_argument("id")
     set_parser.add_argument("value", choices=["true", "false"])
     set_parser.set_defaults(func=cmd_set)
+
+    script_parser = subparsers.add_parser("set-script")
+    script_parser.add_argument("folder_id")
+    script_parser.add_argument("script_id")
+    script_parser.add_argument("value", choices=["true", "false"])
+    script_parser.set_defaults(func=cmd_set_script)
 
     global_parser = subparsers.add_parser("set-global")
     global_parser.add_argument("value", choices=["true", "false"])

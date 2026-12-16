@@ -1,35 +1,32 @@
-import { useState } from "react";
-
 import { Action, ActionPanel, Color, Icon, List, Toast, open, showToast } from "@raycast/api";
 import { showFailureToast, useCachedPromise } from "@raycast/utils";
 
 import {
   FolderAction,
+  ScriptAction,
   chooseInputFiles,
   listFolderActions,
   revealInFinder,
-  restartDispatcher,
   runWorkflow,
-  setAllFolderActionsEnabled,
   setFolderActionEnabled,
+  setScriptEnabled,
 } from "./lib/folderActions";
 
 const FOLDER_ACTIONS_DIR = "~/Library/Workflows/Applications/Folder Actions";
 
 export default function Command() {
-  const [showingDetail, setShowingDetail] = useState(false);
   const { data, isLoading, error, revalidate } = useCachedPromise(listFolderActions);
 
-  async function toggleMaster(next: boolean) {
+  async function toggleScript(folder: FolderAction, script: ScriptAction, next: boolean) {
     try {
-      await setAllFolderActionsEnabled(next);
+      await setScriptEnabled(folder.id, script.id, next);
       await showToast({
         style: Toast.Style.Success,
-        title: next ? "Folder Actions enabled" : "Folder Actions disabled",
+        title: next ? `${script.name} enabled` : `${script.name} disabled`,
       });
       await revalidate();
     } catch (err) {
-      await showFailureToast(err, { title: "Failed to change the master switch" });
+      await showFailureToast(err, { title: "Failed to change the workflow" });
     }
   }
 
@@ -46,17 +43,14 @@ export default function Command() {
     }
   }
 
-  async function runOnFiles(folder: FolderAction) {
+  async function runOnFiles(script: ScriptAction) {
+    if (!script.path) return;
     const inputs = await chooseInputFiles();
     if (inputs.length === 0) return;
 
-    await showToast({ style: Toast.Style.Animated, title: `Running ${folder.scripts.length} workflow(s)…` });
+    await showToast({ style: Toast.Style.Animated, title: `Running ${script.name}…` });
     try {
-      let output = "";
-      for (const script of folder.scripts) {
-        if (!script.path) continue;
-        output += `${await runWorkflow(script.path, inputs)}\n`;
-      }
+      const output = await runWorkflow(script.path, inputs);
       await showToast({
         style: Toast.Style.Success,
         title: "Workflow finished",
@@ -67,21 +61,9 @@ export default function Command() {
     }
   }
 
-  async function restart() {
-    try {
-      await restartDispatcher();
-      await showToast({ style: Toast.Style.Success, title: "Dispatcher restarted" });
-      await revalidate();
-    } catch (err) {
-      await showFailureToast(err, { title: "Failed to restart the dispatcher" });
-    }
-  }
-
-  const folderActions = data?.folders ?? [];
-  const watchedFolders = folderActions.filter((folder) => folder.scripts.length > 0);
-  const foldersWithoutWorkflows = folderActions.filter((folder) => folder.scripts.length === 0);
+  const actions = (data?.folders ?? []).flatMap((folder) => folder.scripts.map((script) => ({ folder, script })));
   const unattached = data?.unattached ?? [];
-  const isEmpty = !isLoading && watchedFolders.length === 0 && unattached.length === 0;
+  const isEmpty = !isLoading && actions.length === 0 && unattached.length === 0;
 
   if (error) {
     return (
@@ -123,68 +105,18 @@ export default function Command() {
   }
 
   return (
-    <List isLoading={isLoading} isShowingDetail={showingDetail} searchBarPlaceholder="Search folders and workflows…">
-      {data ? (
-        <List.Section title="Overall">
-          <List.Item
-            icon={{ source: Icon.Power, tintColor: data.folderActionsEnabled ? Color.Green : Color.SecondaryText }}
-            title="Master Switch"
-            subtitle={data.folderActionsEnabled ? "Folder Actions are enabled" : "Folder Actions are globally disabled"}
-            accessories={[{ text: data.folderActionsEnabled ? "Enabled" : "Disabled" }]}
-            actions={
-              <ActionPanel>
-                <Action
-                  title={data.folderActionsEnabled ? "Disable All Folder Actions" : "Enable All Folder Actions"}
-                  icon={data.folderActionsEnabled ? Icon.EyeDisabled : Icon.Eye}
-                  onAction={() => toggleMaster(!data.folderActionsEnabled)}
-                />
-              </ActionPanel>
-            }
-          />
-          <List.Item
-            icon={{ source: Icon.Window, tintColor: data.dispatcherRunning ? Color.Green : Color.SecondaryText }}
-            title="FolderActionsDispatcher"
-            subtitle={data.dispatcherRunning ? "Running" : "Not running"}
-            accessories={[{ text: data.dispatcherRunning ? "Running" : "Stopped" }]}
-            actions={
-              <ActionPanel>
-                <Action title="Restart Dispatcher" icon={Icon.RotateClockwise} onAction={restart} />
-                <Action
-                  title={showingDetail ? "Hide Details" : "Show Details"}
-                  icon={Icon.Eye}
-                  onAction={() => setShowingDetail((value) => !value)}
-                />
-              </ActionPanel>
-            }
-          />
-        </List.Section>
-      ) : null}
-
-      <List.Section title="Watched Folders">
-        {watchedFolders.map((folder) => (
-          <FolderItem
-            key={folder.id}
-            folder={folder}
-            masterEnabled={data?.folderActionsEnabled ?? false}
-            showingDetail={showingDetail}
-            onToggleDetail={() => setShowingDetail((value) => !value)}
-            onToggle={(next) => toggleFolder(folder, next)}
-            onRun={() => runOnFiles(folder)}
-          />
-        ))}
-      </List.Section>
-
-      {foldersWithoutWorkflows.length > 0 ? (
-        <List.Section title="Watched Folders Without Workflows">
-          {foldersWithoutWorkflows.map((folder) => (
-            <FolderItem
-              key={folder.id}
+    <List isLoading={isLoading} searchBarPlaceholder="Search workflows…">
+      {actions.length > 0 ? (
+        <List.Section title="Actions">
+          {actions.map(({ folder, script }) => (
+            <ActionItem
+              key={`${folder.id}-${script.id}`}
               folder={folder}
+              script={script}
               masterEnabled={data?.folderActionsEnabled ?? false}
-              showingDetail={showingDetail}
-              onToggleDetail={() => setShowingDetail((value) => !value)}
-              onToggle={(next) => toggleFolder(folder, next)}
-              onRun={() => runOnFiles(folder)}
+              onToggle={(next) => toggleScript(folder, script, next)}
+              onEnableFolder={() => toggleFolder(folder, true)}
+              onRun={() => runOnFiles(script)}
             />
           ))}
         </List.Section>
@@ -195,9 +127,8 @@ export default function Command() {
           {unattached.map((workflow) => (
             <List.Item
               key={workflow.path}
-              icon={Icon.Gear}
+              icon={{ source: Icon.Gear, tintColor: Color.SecondaryText }}
               title={workflow.name}
-              subtitle={workflow.path}
               accessories={[{ text: "Unused" }]}
               actions={
                 <ActionPanel>
@@ -218,63 +149,48 @@ export default function Command() {
   );
 }
 
-function FolderItem({
+function ActionItem({
   folder,
+  script,
   masterEnabled,
-  showingDetail,
-  onToggleDetail,
   onToggle,
+  onEnableFolder,
   onRun,
 }: {
   folder: FolderAction;
+  script: ScriptAction;
   masterEnabled: boolean;
-  showingDetail: boolean;
-  onToggleDetail: () => void;
   onToggle: (next: boolean) => void;
+  onEnableFolder: () => void;
   onRun: () => void;
 }) {
-  const workflowNames = folder.scripts.map((script) => script.name).join(", ");
-  const active = masterEnabled && folder.enabled;
-  const runnable = active && folder.scripts.some((script) => script.path);
+  const active = masterEnabled && folder.enabled && script.enabled;
+  const status = active ? "Enabled" : !folder.enabled ? "Folder disabled" : "Disabled";
+  const runnable = active && Boolean(script.path);
 
   return (
     <List.Item
-      icon={{ source: Icon.Folder, tintColor: active ? Color.Green : Color.SecondaryText }}
-      title={folder.name}
-      subtitle={folder.path ?? "Path unavailable"}
+      icon={{ source: Icon.Gear, tintColor: active ? Color.Green : Color.SecondaryText }}
+      title={script.name}
+      subtitle={folder.path ?? folder.name}
       accessories={[
-        { text: workflowNames || "No workflow" },
         {
-          tag: {
-            value: !masterEnabled ? "Master off" : folder.enabled ? "Enabled" : "Disabled",
-            color: active ? Color.Green : Color.SecondaryText,
+          tag: { value: status, color: active ? Color.Green : Color.SecondaryText },
+          icon: {
+            source: active ? Icon.CheckCircle : Icon.XMarkCircle,
+            tintColor: active ? Color.Green : Color.SecondaryText,
           },
-          icon: active ? Icon.CheckCircle : Icon.XMarkCircle,
         },
       ]}
-      detail={
-        <List.Item.Detail
-          markdown={[
-            `## ${folder.name}`,
-            "",
-            folder.path ? `\`${folder.path}\`` : "_Path unavailable_",
-            "",
-            folder.scripts.length > 0 ? `**${folder.scripts.length} workflow(s)**` : "_No workflow attached_",
-            "",
-            ...folder.scripts.map((script) => `- ${script.name} — ${script.enabled ? "enabled" : "disabled"}`),
-            "",
-            `Master switch: **${masterEnabled ? "on" : "off"}**`,
-          ].join("\n")}
-        />
-      }
       actions={
         <ActionPanel>
           <ActionPanel.Section>
             <Action
-              title={folder.enabled ? "Disable Folder Action" : "Enable Folder Action"}
-              icon={folder.enabled ? Icon.EyeDisabled : Icon.Eye}
-              onAction={() => onToggle(!folder.enabled)}
+              title={script.enabled ? "Disable Action" : "Enable Action"}
+              icon={script.enabled ? Icon.EyeDisabled : Icon.Eye}
+              onAction={() => onToggle(!script.enabled)}
             />
+            {!folder.enabled ? <Action title="Enable Folder" icon={Icon.Eye} onAction={onEnableFolder} /> : null}
             {runnable ? (
               <Action
                 title="Run on Files…"
@@ -283,39 +199,23 @@ function FolderItem({
                 onAction={onRun}
               />
             ) : null}
-            <Action
-              title={showingDetail ? "Hide Details" : "Show Details"}
-              icon={Icon.Eye}
-              shortcut={{ modifiers: ["cmd"], key: "d" }}
-              onAction={onToggleDetail}
-            />
           </ActionPanel.Section>
           <ActionPanel.Section>
-            {folder.path ? <Action title="Open Folder" icon={Icon.Finder} onAction={() => open(folder.path!)} /> : null}
-            {folder.scripts.some((script) => script.path) ? (
-              <Action
-                title="Open Workflows in Automator"
-                icon={Icon.Window}
-                onAction={() => folder.scripts.forEach((script) => script.path && open(script.path, "Automator"))}
-              />
+            {script.path ? (
+              <Action title="Open in Automator" icon={Icon.Window} onAction={() => open(script.path!, "Automator")} />
             ) : null}
-            {folder.scripts.some((script) => script.path) ? (
-              <Action
-                title="Reveal Workflows in Finder"
-                icon={Icon.Finder}
-                onAction={() => {
-                  const first = folder.scripts.find((script) => script.path);
-                  if (first?.path) revealInFinder(first.path);
-                }}
-              />
+            {script.path ? (
+              <Action title="Reveal in Finder" icon={Icon.Finder} onAction={() => revealInFinder(script.path!)} />
             ) : null}
+            {folder.path ? <Action title="Open Folder" icon={Icon.Folder} onAction={() => open(folder.path!)} /> : null}
           </ActionPanel.Section>
           <ActionPanel.Section>
             <Action.CopyToClipboard
               title="Copy Status"
-              content={summarize(folder, masterEnabled)}
+              content={summarize(folder, script, active)}
               shortcut={{ modifiers: ["cmd", "shift"], key: "c" }}
             />
+            {script.path ? <Action.CopyToClipboard title="Copy Workflow Path" content={script.path} /> : null}
             {folder.path ? <Action.CopyToClipboard title="Copy Folder Path" content={folder.path} /> : null}
           </ActionPanel.Section>
         </ActionPanel>
@@ -324,13 +224,15 @@ function FolderItem({
   );
 }
 
-function summarize(folder: FolderAction, masterEnabled: boolean): string {
+function summarize(folder: FolderAction, script: ScriptAction, active: boolean): string {
   const lines = [
+    `workflow: ${script.name}`,
+    `workflow path: ${script.path ?? "unknown"}`,
+    `workflow enabled: ${script.enabled ? "yes" : "no"}`,
     `folder: ${folder.name}`,
-    `path: ${folder.path ?? "unknown"}`,
-    `master switch: ${masterEnabled ? "on" : "off"}`,
-    `folder action: ${folder.enabled ? "enabled" : "disabled"}`,
-    ...folder.scripts.map((script) => `workflow: ${script.name} (${script.enabled ? "enabled" : "disabled"})`),
+    `folder path: ${folder.path ?? "unknown"}`,
+    `folder action enabled: ${folder.enabled ? "yes" : "no"}`,
+    `active: ${active ? "yes" : "no"}`,
   ];
   return lines.join("\n");
 }
