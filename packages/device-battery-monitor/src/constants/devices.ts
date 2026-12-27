@@ -30,6 +30,8 @@ export interface HidBatteryProtocol {
   chargingBit?: number;
   /** 发送编码；已实测的设备可指定编码跳过自动探测 */
   reportEncoding: ReportEncoding;
+  /** 互斥分组：同一物理设备的多种连接方式（如有线/无线接收器）归为一组，同时只展示一个；组内按协议表顺序优先查询，首个成功即忽略其余 */
+  exclusiveGroup?: string;
   /** 协议来源 */
   source: string;
   /** 备注（实测状态等） */
@@ -47,6 +49,23 @@ export const BATTERY_MAX = 100;
  */
 export const HID_BATTERY_PROTOCOLS: HidBatteryProtocol[] = [
   {
+    id: "keychron-m5-wired",
+    name: "Keychron M5 (Wired Mode)",
+    vendorId: 0x3434,
+    productId: 0xd048,
+    usagePage: 0xffc1,
+    usage: 0x0001,
+    request: "b306" + "00".repeat(62),
+    replyPrefix: "b406",
+    batteryOffset: 20,
+    chargingBit: 0x80,
+    reportEncoding: "auto",
+    exclusiveGroup: "keychron-m5",
+    source:
+      "https://github.com/HeyOkay/HaloBattery/blob/main/providers/keychron.py",
+    notes: "From the HaloBattery protocol table; not verified on this machine",
+  },
+  {
     id: "keychron-ultra-link-8k",
     name: "Keychron Ultra-Link 8K",
     vendorId: 0x3434,
@@ -59,24 +78,12 @@ export const HID_BATTERY_PROTOCOLS: HidBatteryProtocol[] = [
     batteryOffset: 20,
     chargingBit: 0x80,
     reportEncoding: "raw",
-    source: "https://github.com/HeyOkay/HaloBattery/blob/main/docs/protocols.md",
+    exclusiveGroup: "keychron-m5",
+    source:
+      "https://github.com/HeyOkay/HaloBattery/blob/main/docs/protocols.md",
     notes:
-      "2026-10-26 macOS 实测通过（键鼠共用接收器，报文与 keychron-battery-dkms 协议一致）；" +
-      "充电时电量字节最高位置 1（如 0x95 = 充电中 + 21%），已实测验证",
-  },
-  {
-    id: "keychron-m5-wired",
-    name: "Keychron M5（有线模式）",
-    vendorId: 0x3434,
-    productId: 0xd048,
-    usagePage: 0xffc1,
-    usage: 0x0001,
-    request: "b306" + "00".repeat(62),
-    replyPrefix: "b406",
-    batteryOffset: 20,
-    chargingBit: 0x80,
-    reportEncoding: "auto",
-    source: "https://github.com/HeyOkay/HaloBattery/blob/main/providers/keychron.py",
-    notes: "来自 HaloBattery 协议表，本机未实测",
+      "Verified on macOS on 2026-10-26 (keyboard and mouse share the receiver; " +
+      "reports match the keychron-battery-dkms protocol); while charging, " +
+      "the MSB of the battery byte is set to 1 (e.g. 0x95 = charging + 21%), verified on device",
   },
 ];

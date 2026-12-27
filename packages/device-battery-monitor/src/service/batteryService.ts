@@ -1,9 +1,18 @@
 import { Effect, Schedule } from "effect";
 import { fork } from "radash";
 
-import { BATTERY_MAX, BATTERY_MIN, HID_BATTERY_PROTOCOLS, type HidBatteryProtocol } from "../constants/devices";
+import {
+  BATTERY_MAX,
+  BATTERY_MIN,
+  HID_BATTERY_PROTOCOLS,
+  type HidBatteryProtocol,
+} from "../constants/devices";
 import type { BatteryError } from "../types/errors";
-import { HidProtocolError, HidTransportError, NativeToolMissingError } from "../types/errors";
+import {
+  HidProtocolError,
+  HidTransportError,
+  NativeToolMissingError,
+} from "../types/errors";
 import type { HidDeviceInfo } from "../types/hid";
 import { hexToBytes } from "../utils/hex";
 import { listDevices, queryDevice } from "../utils/native";
@@ -40,7 +49,10 @@ export interface BatteryReport {
 }
 
 /** 判断 HID 接口是否命中协议表条目（VID/PID/Usage 精确匹配） */
-export const matchesProtocol = (device: HidDeviceInfo, protocol: HidBatteryProtocol): boolean =>
+export const matchesProtocol = (
+  device: HidDeviceInfo,
+  protocol: HidBatteryProtocol,
+): boolean =>
   device.vendorId === protocol.vendorId &&
   device.productId === protocol.productId &&
   device.usagePage === protocol.usagePage &&
@@ -110,7 +122,9 @@ const parseBatteryLevel = (
   });
 
 /** 单次查询：发送 Feature Report 并解析电量（不含重试） */
-const queryOnce = (protocol: HidBatteryProtocol): Effect.Effect<BatteryReading, BatteryError> =>
+const queryOnce = (
+  protocol: HidBatteryProtocol,
+): Effect.Effect<BatteryReading, BatteryError> =>
   Effect.gen(function* () {
     const output = yield* queryDevice({
       vid: protocol.vendorId,
@@ -122,7 +136,10 @@ const queryOnce = (protocol: HidBatteryProtocol): Effect.Effect<BatteryReading, 
       reportEncoding: protocol.reportEncoding,
     });
 
-    const { batteryLevel, isCharging } = yield* parseBatteryLevel(protocol, output.reply);
+    const { batteryLevel, isCharging } = yield* parseBatteryLevel(
+      protocol,
+      output.reply,
+    );
     return {
       protocol,
       device: output.device,
@@ -138,7 +155,9 @@ const queryOnce = (protocol: HidBatteryProtocol): Effect.Effect<BatteryReading, 
  * 单次尝试 2 秒超时（覆盖无线链路往返），失败后间隔 100ms 重试，共 3 次尝试，
  * 与 HaloBattery 的重试语义一致。
  */
-export const queryBattery = (protocol: HidBatteryProtocol): Effect.Effect<BatteryReading, BatteryError> =>
+export const queryBattery = (
+  protocol: HidBatteryProtocol,
+): Effect.Effect<BatteryReading, BatteryError> =>
   queryOnce(protocol).pipe(
     Effect.timeout("2 seconds"),
     Effect.catchTag("TimeoutException", () =>
@@ -149,23 +168,37 @@ export const queryBattery = (protocol: HidBatteryProtocol): Effect.Effect<Batter
         }),
       ),
     ),
-    Effect.retry(Schedule.recurs(2).pipe(Schedule.addDelay(() => "100 millis"))),
+    Effect.retry(
+      Schedule.recurs(2).pipe(Schedule.addDelay(() => "100 millis")),
+    ),
   );
 
 /**
  * 批量查询协议表覆盖设备的电量。
  * 单个设备失败不中断整体查询，错误记录在结果的 failures 中。
  */
-export const queryAllBatteries = (): Effect.Effect<BatteryReport, NativeToolMissingError | HidTransportError> =>
+export const queryAllBatteries = (): Effect.Effect<
+  BatteryReport,
+  NativeToolMissingError | HidTransportError
+> =>
   Effect.gen(function* () {
     const devices = yield* listDevices();
 
     // 区分"协议表覆盖"与"未覆盖"的 HID 接口
-    const [supported, rest] = fork(devices, (device) => HID_BATTERY_PROTOCOLS.some((p) => matchesProtocol(device, p)));
+    const [supported, rest] = fork(devices, (device) =>
+      HID_BATTERY_PROTOCOLS.some((p) => matchesProtocol(device, p)),
+    );
 
     // 已支持设备的其他接口（同一接收器的鼠标/键盘接口等）不再单独列出
-    const knownVidPids = new Set(HID_BATTERY_PROTOCOLS.map((protocol) => `${protocol.vendorId}:${protocol.productId}`));
-    const [unmatched] = fork(rest, (device) => !knownVidPids.has(`${device.vendorId}:${device.productId}`));
+    const knownVidPids = new Set(
+      HID_BATTERY_PROTOCOLS.map(
+        (protocol) => `${protocol.vendorId}:${protocol.productId}`,
+      ),
+    );
+    const [unmatched] = fork(
+      rest,
+      (device) => !knownVidPids.has(`${device.vendorId}:${device.productId}`),
+    );
 
     // 建立接口 → 协议映射，避免后续重复查找
     const pairs = supported.flatMap((device) => {
@@ -173,22 +206,46 @@ export const queryAllBatteries = (): Effect.Effect<BatteryReport, NativeToolMiss
       return protocol ? [{ device, protocol }] : [];
     });
 
-    // 并发查询，逐个捕获错误
-    const results = yield* Effect.all(
-      pairs.map(({ protocol }) => Effect.either(queryBattery(protocol))),
-      { concurrency: 2 },
+    // 互斥组内按协议表顺序排列（靠前优先），未分组的接口各自成组
+    const groupMap = pairs.reduce<Record<string, typeof pairs>>((acc, pair) => {
+      const key = pair.protocol.exclusiveGroup ?? pair.protocol.id;
+      (acc[key] ??= []).push(pair);
+      return acc;
+    }, {});
+    const groups = Object.values(groupMap).map((group) =>
+      [...group].sort(
+        (a, b) =>
+          HID_BATTERY_PROTOCOLS.indexOf(a.protocol) -
+          HID_BATTERY_PROTOCOLS.indexOf(b.protocol),
+      ),
     );
 
-    const readings: BatteryReading[] = [];
-    const failures: BatteryFailure[] = [];
-    results.forEach((result, index) => {
-      const { device, protocol } = pairs[index];
-      if (result._tag === "Right") {
-        readings.push(result.right);
-      } else {
-        failures.push({ device, protocol, error: result.left });
-      }
+    // 组内串行、组间并发；首个成功即停止该组后续查询
+    const runGroup = (group: typeof pairs) =>
+      Effect.gen(function* () {
+        const readings: BatteryReading[] = [];
+        const failures: BatteryFailure[] = [];
+        for (const pair of group) {
+          const result = yield* Effect.either(queryBattery(pair.protocol));
+          if (result._tag === "Right") {
+            readings.push(result.right);
+            break;
+          }
+          failures.push({
+            device: pair.device,
+            protocol: pair.protocol,
+            error: result.left,
+          });
+        }
+        // 组内有成功读数时忽略同组其余失败，保证一次只展示一个
+        return { readings, failures: readings.length > 0 ? [] : failures };
+      });
+    const groupResults = yield* Effect.all(groups.map(runGroup), {
+      concurrency: 2,
     });
+
+    const readings = groupResults.flatMap((r) => r.readings);
+    const failures = groupResults.flatMap((r) => r.failures);
 
     return { readings, unmatched, failures, readAt: new Date() };
   });
