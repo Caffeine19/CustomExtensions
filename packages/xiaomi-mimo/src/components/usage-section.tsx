@@ -31,6 +31,8 @@ function itemNameToLabel(name: string): string {
       return "Monthly Tokens";
     case "plan_total_token":
       return "Plan Tokens";
+    case "plan_credits":
+      return "Plan Credits";
     case "compensation_total_token":
       return "Compensation Tokens";
     default:
@@ -43,6 +45,8 @@ function itemNameToIcon(name: string): Icon {
     case "month_total_token":
       return Icon.Calendar;
     case "plan_total_token":
+      return Icon.Coins;
+    case "plan_credits":
       return Icon.Coins;
     case "compensation_total_token":
       return Icon.Gift;

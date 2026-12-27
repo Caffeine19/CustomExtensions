@@ -9,7 +9,7 @@ import {
   Toast,
 } from "@raycast/api";
 
-const MIMO_CONSOLE_URL = "https://platform.xiaomimimo.com/console/plan-manage";
+const MIMO_CONSOLE_URL = "https://mimo.mi.com/platform/console/plan-manage";
 
 /**
  * Try to extract cookie string from a curl command copied via Chrome DevTools.
@@ -90,7 +90,7 @@ export default function Command() {
         </ActionPanel>
       }
     >
-      <Form.Description text="Paste a cookie string or a curl command (copy as cURL from Chrome DevTools). The cookie will be extracted automatically from curl if detected." />
+      <Form.Description text="Fallback when no Token Plan API key is configured. Paste a cookie string from the MiMo console (mimo.mi.com) or a curl command (copy as cURL from Chrome DevTools). The cookie will be extracted automatically from curl if detected." />
       <Form.TextArea
         id="cookie"
         title="Cookie"

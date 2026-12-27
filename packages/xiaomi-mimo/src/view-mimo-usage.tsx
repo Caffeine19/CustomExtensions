@@ -11,12 +11,13 @@ import {
   Toast,
 } from "@raycast/api";
 import { usePromise } from "@raycast/utils";
-import { fetchMiMoUsage } from "./utils/mimo-api";
+import { fetchMiMoUsage, getAuthSource } from "./utils/mimo-api";
 import { MiMoUsageData } from "./types/mimo-usage";
 import { AuthenticationError } from "./types/errors";
 import UsageSection from "./components/usage-section";
+import PlanSection from "./components/plan-section";
 
-const MIMO_CONSOLE_URL = "https://platform.xiaomimimo.com/console/plan-manage";
+const MIMO_CONSOLE_URL = "https://mimo.mi.com/platform/console/plan-manage";
 
 export default function Command() {
   const { data, isLoading, error, revalidate } = usePromise(async () => {
@@ -24,11 +25,16 @@ export default function Command() {
   });
 
   const isAuthError = error instanceof AuthenticationError;
+  const authSource = getAuthSource();
 
   if (error) {
     showToast({
       style: Toast.Style.Failure,
-      title: isAuthError ? "Cookie expired" : "Failed to fetch usage",
+      title: isAuthError
+        ? authSource === "api"
+          ? "Token Plan API key problem"
+          : "Cookie expired"
+        : "Failed to fetch usage",
       message: error.message,
     });
   }
@@ -38,17 +44,25 @@ export default function Command() {
       {!data && !isLoading ? (
         <List.EmptyView
           icon={isAuthError ? Icon.Key : Icon.Warning}
-          title={isAuthError ? "Cookie Expired" : "No Data"}
+          title={
+            isAuthError
+              ? authSource === "api"
+                ? "API Key Problem"
+                : "Cookie Expired"
+              : "No Data"
+          }
           description={
             isAuthError
-              ? "Your cookie has expired. Update it to continue."
+              ? authSource === "api"
+                ? "Check the Token Plan API key and Base URL in the extension preferences."
+                : "Your cookie has expired. Update it to continue."
               : error
                 ? error.message
                 : "Unable to fetch MiMo usage data"
           }
           actions={
             <ActionPanel>
-              {isAuthError && (
+              {isAuthError && authSource === "cookie" && (
                 <Action
                   title="Update Cookie"
                   icon={Icon.Key}
@@ -99,7 +113,10 @@ function UsageContent({
   return (
     <>
       <UsageSection title="Plan Usage" items={data.usage.items} />
-      <UsageSection title="Monthly Usage" items={data.monthUsage.items} />
+      {data.monthUsage && (
+        <UsageSection title="Monthly Usage" items={data.monthUsage.items} />
+      )}
+      {data.plan && <PlanSection plan={data.plan} />}
       <List.Section title="Actions">
         <List.Item
           icon={Icon.RotateClockwise}

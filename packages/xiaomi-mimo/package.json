@@ -30,17 +30,32 @@
       "name": "update-cookie",
       "title": "Update Cookie",
       "subtitle": "Xiaomi MiMo",
-      "description": "Update the Xiaomi MiMo platform cookie when authentication expires.",
+      "description": "Update the MiMo console cookie (fallback when no Token Plan API key is configured).",
       "mode": "view"
     }
   ],
   "preferences": [
     {
+      "name": "apiKey",
+      "title": "Token Plan API Key",
+      "description": "The dedicated Token Plan API key (starts with tp-) from the MiMo console Token Plan page. When set, usage is fetched from the official Token Plan API and no cookie is needed.",
+      "type": "password",
+      "required": false
+    },
+    {
+      "name": "apiBaseUrl",
+      "title": "Token Plan Base URL",
+      "description": "The dedicated Base URL shown next to the API key on the MiMo console Token Plan page, e.g. https://token-plan-cn.xiaomimimo.com (China) or https://token-plan-sgp.xiaomimimo.com (Singapore). Only used together with the API key.",
+      "type": "textfield",
+      "required": false,
+      "placeholder": "https://token-plan-cn.xiaomimimo.com"
+    },
+    {
       "name": "cookie",
       "title": "Cookie",
-      "description": "Your Xiaomi MiMo platform cookie. Copy it from the browser DevTools (Network tab → any API request → Cookie header).",
+      "description": "Fallback when no API key is set: your MiMo console cookie from mimo.mi.com. Copy it from the browser DevTools (Network tab → any API request → Cookie header).",
       "type": "password",
-      "required": true
+      "required": false
     }
   ],
   "dependencies": {

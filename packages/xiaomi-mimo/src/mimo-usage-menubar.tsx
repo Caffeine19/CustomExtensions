@@ -7,11 +7,12 @@ import {
   openExtensionPreferences,
 } from "@raycast/api";
 import { useCachedPromise } from "@raycast/utils";
-import { fetchMiMoUsage } from "./utils/mimo-api";
+import { fetchMiMoUsage, getAuthSource } from "./utils/mimo-api";
 import { MiMoUsageData, TokenUsageItem } from "./types/mimo-usage";
 import { AuthenticationError } from "./types/errors";
+import { formatUtcTimestamp } from "./utils/format";
 
-const MIMO_CONSOLE_URL = "https://platform.xiaomimimo.com/console/plan-manage";
+const MIMO_CONSOLE_URL = "https://mimo.mi.com/platform/console/plan-manage";
 
 function formatTokens(count: number): string {
   if (count >= 1_000_000_000) {
@@ -37,6 +38,8 @@ function itemNameToLabel(name: string): string {
       return "Monthly Tokens";
     case "plan_total_token":
       return "Plan Tokens";
+    case "plan_credits":
+      return "Plan Credits";
     case "compensation_total_token":
       return "Compensation Tokens";
     default:
@@ -50,6 +53,8 @@ function itemNameToIcon(name: string): Icon {
       return Icon.Calendar;
     case "plan_total_token":
       return Icon.Coins;
+    case "plan_credits":
+      return Icon.Coins;
     case "compensation_total_token":
       return Icon.Gift;
     default:
@@ -58,7 +63,7 @@ function itemNameToIcon(name: string): Icon {
 }
 
 function getTopUsageItem(data: MiMoUsageData): TokenUsageItem | undefined {
-  const allItems = [...data.usage.items, ...data.monthUsage.items];
+  const allItems = [...data.usage.items, ...(data.monthUsage?.items ?? [])];
   if (allItems.length === 0) return undefined;
   return allItems.reduce((max, item) =>
     item.percent > max.percent ? item : max,
@@ -66,7 +71,8 @@ function getTopUsageItem(data: MiMoUsageData): TokenUsageItem | undefined {
 }
 
 function formatTitle(data: MiMoUsageData | undefined, error?: Error): string {
-  if (error instanceof AuthenticationError) return "Expired";
+  if (error instanceof AuthenticationError)
+    return getAuthSource() === "api" ? "Check key" : "Expired";
   if (!data) return "MiMo";
   const top = getTopUsageItem(data);
   if (!top) return "MiMo";
@@ -84,6 +90,7 @@ export default function Command() {
   );
 
   const isAuthError = error instanceof AuthenticationError;
+  const authSource = getAuthSource();
   const title = formatTitle(data, error ?? undefined);
 
   return (
@@ -95,7 +102,9 @@ export default function Command() {
     >
       {data ? (
         <>
-          <MenuBarExtra.Section title="Plan Usage">
+          <MenuBarExtra.Section
+            title={data.plan ? `Token Plan (${data.plan.code})` : "Plan Usage"}
+          >
             {data.usage.items.map((item) => (
               <MenuBarExtra.Item
                 key={`plan-${item.name}`}
@@ -105,16 +114,32 @@ export default function Command() {
               />
             ))}
           </MenuBarExtra.Section>
-          <MenuBarExtra.Section title="Monthly Usage">
-            {data.monthUsage.items.map((item) => (
+          {data.monthUsage && (
+            <MenuBarExtra.Section title="Monthly Usage">
+              {data.monthUsage.items.map((item) => (
+                <MenuBarExtra.Item
+                  key={`month-${item.name}`}
+                  icon={itemNameToIcon(item.name)}
+                  title={`${itemNameToLabel(item.name)}: ${formatUsageLine(item)}`}
+                  onAction={() => open(MIMO_CONSOLE_URL)}
+                />
+              ))}
+            </MenuBarExtra.Section>
+          )}
+          {data.plan && (
+            <MenuBarExtra.Section title="Billing">
               <MenuBarExtra.Item
-                key={`month-${item.name}`}
-                icon={itemNameToIcon(item.name)}
-                title={`${itemNameToLabel(item.name)}: ${formatUsageLine(item)}`}
+                icon={Icon.Calendar}
+                title={`Resets: ${formatUtcTimestamp(data.plan.periodEnd)}`}
                 onAction={() => open(MIMO_CONSOLE_URL)}
               />
-            ))}
-          </MenuBarExtra.Section>
+              <MenuBarExtra.Item
+                icon={Icon.RotateClockwise}
+                title={`Auto Renew: ${data.plan.autoRenew ? "On" : "Off"}`}
+                onAction={() => open(MIMO_CONSOLE_URL)}
+              />
+            </MenuBarExtra.Section>
+          )}
           <MenuBarExtra.Section>
             <MenuBarExtra.Item
               icon={Icon.RotateClockwise}
@@ -151,11 +176,13 @@ export default function Command() {
               isLoading
                 ? "Loading..."
                 : isAuthError
-                  ? "Cookie expired"
+                  ? authSource === "api"
+                    ? "API key problem"
+                    : "Cookie expired"
                   : "Failed to load"
             }
           />
-          {isAuthError && (
+          {isAuthError && authSource === "cookie" && (
             <MenuBarExtra.Item
               icon={Icon.Key}
               title="Update Cookie"
