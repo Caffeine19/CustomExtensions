@@ -19,6 +19,8 @@ export interface InAppShortcut {
   description?: string;
   /** Whether the hotkey is currently enabled */
   enabled: boolean;
+  /** Bundle path of the running app, used for the icon */
+  appPath?: string;
 }
 
 /** Shortcuts grouped under one application. */

@@ -16,7 +16,7 @@
   "commands": [
     {
       "name": "show-shortcuts",
-      "title": "Show Shortcuts",
+      "title": "Show In App Shortcuts",
       "subtitle": "In-App Shortcuts",
       "description": "Browse Hammerspoon in-app shortcuts grouped by application",
       "mode": "view"
