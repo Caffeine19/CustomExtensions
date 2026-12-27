@@ -35,6 +35,14 @@
       "mode": "no-view"
     }
   ],
+  "widgets": [
+    {
+      "name": "vpn-status",
+      "title": "Kerio VPN Status",
+      "description": "Show the current Kerio Control VPN status and toggle the connection.",
+      "interval": "1m"
+    }
+  ],
   "dependencies": {
     "@raycast/api": "2.16.1",
     "@raycast/utils": "^1.19.1",

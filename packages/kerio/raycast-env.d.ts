@@ -21,6 +21,12 @@ declare namespace Preferences {
   export type ToggleConnection = ExtensionPreferences & {};
 }
 
+declare namespace Preferences {
+  namespace Widgets {
+    export type VpnStatus = ExtensionPreferences & {};
+  }
+}
+
 declare namespace Arguments {
   /** Arguments passed to the `diagnose` command */
   export type Diagnose = {};

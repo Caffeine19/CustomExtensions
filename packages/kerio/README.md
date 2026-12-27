@@ -16,6 +16,10 @@ If Tailscale is connected when you start a Kerio connection, the command disconn
 
 When Kerio asks for a second factor it opens a TOTP verification page in Microsoft Edge. Once the tunnel is established, the command closes that Edge tab for you.
 
+## Widget
+
+**Kerio VPN Status** is also available as a widget at the top of Raycast's Root Search. Add it from **Manage Widgets**. The card shows a status ring icon that follows the connection state (green when connected, yellow while connecting or checking the certificate, gray when disconnected, red when Kerio is unavailable), with the status beside it and the profile under it; hover the ring to see when it was last checked. It refreshes in the background every minute. Press Enter or click the card to toggle the connection, exactly like **Toggle Kerio VPN**; the card's action panel also offers **Refresh Status** and **Run Kerio Diagnose**. While the card is visible it polls every 30 seconds, so it follows an ongoing connection attempt live.
+
 ## Install or reload the extension
 
 From the extracted folder, run:
