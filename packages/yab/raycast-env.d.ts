@@ -15,7 +15,7 @@ declare type Preferences = ExtensionPreferences;
 declare namespace Preferences {
   /** Preferences accessible in the `search-spaces` command */
   export type SearchSpaces = ExtensionPreferences & {
-    /** Open in New Window - Make 'Open Space in New Window' the primary action instead of 'Open Space' */
+    /** Open in New Window - Make the space window action ('Switch to Space's Window' or 'Open Space in New Window') the primary action instead of 'Open Space' */
     openInNewWindow: boolean;
   };
 }

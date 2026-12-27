@@ -1,5 +1,5 @@
-import { Action, ActionPanel, List } from "@raycast/api";
-import { OpenSpaceAction, OpenSpaceInNewWindowAction } from "./actions";
+import { Action, ActionPanel, Color, List } from "@raycast/api";
+import { OpenOrSwitchSpaceWindowAction, OpenSpaceAction } from "./actions";
 import { searchSpacesPreferences } from "./preferences";
 import { getSpaceIcon } from "./space-icons";
 import { Space } from "./types";
@@ -10,17 +10,29 @@ export function SpaceListItem(props: { space: Space }) {
     <List.Item
       icon={getSpaceIcon(props.space)}
       title={getSpaceTitle(props.space)}
+      accessories={
+        props.space.hasActiveWindow
+          ? [
+              {
+                tag: {
+                  value: "Active",
+                  color: Color.Blue,
+                },
+              },
+            ]
+          : []
+      }
       actions={
         <ActionPanel>
           {searchSpacesPreferences.openInNewWindow ? (
             <>
-              <OpenSpaceInNewWindowAction space={props.space} />
+              <OpenOrSwitchSpaceWindowAction space={props.space} />
               <OpenSpaceAction space={props.space} />
             </>
           ) : (
             <>
               <OpenSpaceAction space={props.space} />
-              <OpenSpaceInNewWindowAction space={props.space} />
+              <OpenOrSwitchSpaceWindowAction space={props.space} />
             </>
           )}
           <ActionPanel.Section>

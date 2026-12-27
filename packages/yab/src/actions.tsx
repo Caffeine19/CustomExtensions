@@ -1,7 +1,7 @@
 import { Action, closeMainWindow, Icon } from "@raycast/api";
 import { Space } from "./types";
 import { showFailureToast } from "./utils";
-import { focusSpace, newWindow } from "./yab";
+import { focusSpace, switchToSpaceWindow } from "./yab";
 
 export function OpenSpaceAction(props: { space: Space }) {
   async function handleAction() {
@@ -18,14 +18,14 @@ export function OpenSpaceAction(props: { space: Space }) {
   );
 }
 
-export function OpenSpaceInNewWindowAction(props: { space: Space }) {
+export function OpenOrSwitchSpaceWindowAction(props: { space: Space }) {
   async function handleAction() {
     try {
-      await newWindow({ spaceId: props.space.id });
+      await switchToSpaceWindow(props.space);
       closeMainWindow();
     } catch (e) {
       await showFailureToast(e, {
-        title: "Failed opening Space in new window",
+        title: "Failed opening or switching to Space's window",
       });
     }
   }
@@ -33,7 +33,11 @@ export function OpenSpaceInNewWindowAction(props: { space: Space }) {
   return (
     <Action
       icon={Icon.AppWindow}
-      title="Open Space in New Window"
+      title={
+        props.space.hasActiveWindow
+          ? "Switch to Space's Window"
+          : "Open Space in New Window"
+      }
       onAction={handleAction}
     />
   );
