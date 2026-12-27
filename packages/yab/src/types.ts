@@ -19,18 +19,7 @@ export type SpaceWindow = {
   spaceId: string;
 };
 
-export type TabLocation = "topApp" | "pinned" | "unpinned";
-
-export type Tab = {
-  id: string;
-  title: string;
-  url: string;
-  location: TabLocation;
-  spaceId: string;
-};
-
 export type WindowState = {
   spaces: Space[];
-  tabs: Tab[];
   windows: SpaceWindow[];
 };

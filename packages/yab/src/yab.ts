@@ -1,9 +1,9 @@
-// Talking to the running Yab: AppleScript for live windows, spaces and tabs.
+// Talking to the running Yab: AppleScript for live windows and spaces.
 // Yab's dictionary (Resources/Yab.sdef) is shaped as Arc's — windows hold tabs
 // and spaces, a tab is selected, a space focused.
 import { runAppleScript } from "@raycast/utils";
 import { bundleID, spaceInfos } from "./data";
-import { Space, SpaceWindow, Tab, TabLocation, WindowState } from "./types";
+import { Space, SpaceWindow, WindowState } from "./types";
 
 /** An AppleScript string literal. */
 export function lit(text: string): string {
@@ -50,9 +50,9 @@ const US = String.fromCharCode(31);
 const RS = String.fromCharCode(30);
 
 /**
- * Every space of the front window and its tabs, the space on screen, and each
- * real window with the space it shows, in one round trip. Space colors come
- * from spaces.json, so the script compiles against a Yab of any age. Answers
+ * Every space of the front window, the space on screen, and each real window
+ * with the space it shows, in one round trip. Space colors come from
+ * spaces.json, so the script compiles against a Yab of any age. Answers
  * undefined rather than opening Yab.
  */
 export async function readWindow(): Promise<WindowState | undefined> {
@@ -83,15 +83,11 @@ export async function readWindow(): Promise<WindowState | undefined> {
         end try
       end repeat
       tell front window
-        repeat with s in spaces
-          set out to out & RS & "S" & US & (id of s) & US & (title of s) & US & (icon of s)
-          set ids to id of every tab of s
-          set titles to title of every tab of s
-          set urls to URL of every tab of s
-          set places to location of every tab of s
-          repeat with i from 1 to count of ids
-            set out to out & RS & "T" & US & (item i of ids) & US & (item i of titles) & US & (item i of urls) & US & (item i of places) & US & (id of s)
-          end repeat
+        set sids to id of every space
+        set stitles to title of every space
+        set sicons to icon of every space
+        repeat with i from 1 to count of sids
+          set out to out & RS & "S" & US & (item i of sids) & US & (item i of stitles) & US & (item i of sicons)
         end repeat
       end tell
       return out
@@ -119,7 +115,6 @@ export function parseWindow(out: string): WindowState | undefined {
   // answers the space's emoji twin, while the name there is the symbol key.
   const infos = new Map(spaceInfos().map((s) => [s.id, s]));
   const spaces: Space[] = [];
-  const tabs: Tab[] = [];
   for (const row of rows.slice(1)) {
     if (row[0] === "S") {
       const [, id, title, icon] = row;
@@ -132,15 +127,9 @@ export function parseWindow(out: string): WindowState | undefined {
         isActive: id === onScreen,
         hasActiveWindow: shownSpaceIds.has(id),
       });
-    } else if (row[0] === "T") {
-      const [, id, title, url, place, spaceId] = row;
-      const location = (
-        ["topApp", "pinned"].includes(place) ? place : "unpinned"
-      ) as TabLocation;
-      tabs.push({ id, title, url, location, spaceId });
     }
   }
-  return { spaces, tabs, windows };
+  return { spaces, windows };
 }
 
 /** Every space: the front window's live list when Yab is running, spaces.json's otherwise. */
@@ -204,24 +193,46 @@ export async function switchToSpaceWindow(space: Space): Promise<void> {
   const wasRunning = await isRunning();
   await ensureWindow();
 
-  const live = await readWindow();
-  // The window name is also Yab's Window-menu item label, which is the stable
-  // key for raising it (AX window titles drift and can go empty).
-  const targetWindow = live?.windows.find((w) => w.spaceId === space.id);
-  if (targetWindow) {
-    if (!targetWindow.name) {
-      throw new Error("The Space's window has no name to switch to");
-    }
-    // Clicking the Window-menu item is Dock-like activation: macOS follows the
-    // window to its own Space. Failures surface as errors, no fallback.
-    await runAppleScript(`
-      tell application id ${lit(bundleID)} to activate
+  // One round trip: find a real window showing the space, then raise it by
+  // clicking its Window-menu item — Dock-like activation that makes macOS
+  // follow the window to its own Space. Failures surface as errors, no fallback.
+  const response = (
+    (await runAppleScript(`
+    tell application id ${lit(bundleID)}
+      set _found to false
+      set _target to ""
+      repeat with _window in windows
+        try
+          if (visible of _window) or (minimized of _window) then
+            if (id of active space of _window) is ${lit(space.id)} then
+              set _found to true
+              try
+                set _target to name of _window
+              end try
+              if _target is missing value then set _target to ""
+              exit repeat
+            end if
+          end if
+        end try
+      end repeat
+      if not _found then return "none"
+      if _target is "" then return "unnamed"
+      activate
       delay 0.3
       tell application "System Events" to tell process "Yab"
-        click menu item ${lit(targetWindow.name)} of menu "Window" of menu bar 1
+        click (first menu item of menu "Window" of menu bar item "Window" of menu bar 1 whose name is _target)
       end tell
-    `);
+      return "switched"
+    end tell
+  `)) ?? ""
+  ).trim();
+
+  if (response === "switched") {
     return;
+  }
+  if (response === "unnamed") {
+    // The window name is the Window-menu item label, the only key for raising it.
+    throw new Error("The Space's window has no name to switch to");
   }
 
   if (!wasRunning) {
