@@ -11,11 +11,7 @@ export default async function Command() {
   const [error, message] = await tryit(async () => {
     const services = await listServices();
     await closeMainWindow();
-    return toggleKerio(services)
-      .withSecoClient()
-      .withTailscale()
-      .withTotpCleanup()
-      .run();
+    return toggleKerio(services).withTailscale().withTotpCleanup().run();
   })();
 
   // The status command can be disabled independently; ignore failures.

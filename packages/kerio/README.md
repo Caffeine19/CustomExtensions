@@ -10,8 +10,6 @@ This local extension uses the Kerio Control VPN Client already installed on macO
 
 When connecting, the command opens Kerio and presses **Connect** when the button is available. Complete any password or second-factor prompt in Kerio. If multiple profiles require a choice, select the profile in Kerio.
 
-If SecoClient is running when you start a Kerio connection, the command quits it first and waits for its VPN process to exit. It reopens SecoClient after Kerio has stayed connected for six seconds. If Kerio does not establish a stable connection during the 90-second wait, SecoClient stays closed.
-
 If Tailscale is connected when you start a Kerio connection, the command disconnects it first so the two VPNs do not compete for the tunnel. Tailscale is reconnected after you disconnect Kerio, but only if the command is what paused it.
 
 When Kerio asks for a second factor it opens a TOTP verification page in Microsoft Edge. Once the tunnel is established, the command closes that Edge tab for you.

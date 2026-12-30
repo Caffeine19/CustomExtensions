@@ -7,7 +7,6 @@ import { promisify } from "util";
 import { runAppleScript } from "@raycast/utils";
 import { tryit } from "radash";
 import { createTotpCleanupConcern } from "./edge";
-import { createSecoClientConcern } from "./secoclient";
 import { createTailscaleConcern } from "./tailscale";
 import type { ToggleConcern, ToggleContext, TogglePhase } from "./types";
 
@@ -323,7 +322,7 @@ async function runToggle(
 
 /**
  * Fluent builder that composes companion-client side effects around a Kerio
- * toggle. Opt in with `withSecoClient()` / `withTailscale()` / `withTotpCleanup()`,
+ * toggle. Opt in with `withTailscale()` / `withTotpCleanup()`,
  * then `run()` (or simply `await` the builder) to get the HUD message.
  */
 export class KerioToggle {
@@ -331,12 +330,6 @@ export class KerioToggle {
   private result?: Promise<string>;
 
   constructor(private readonly services: Service[]) {}
-
-  /** Quit SecoClient before connecting and reopen it once Kerio is stable. */
-  withSecoClient(): this {
-    this.concerns.push(createSecoClientConcern());
-    return this;
-  }
 
   /** Pause Tailscale while Kerio holds the tunnel and restore it afterward. */
   withTailscale(): this {

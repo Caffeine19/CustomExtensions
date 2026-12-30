@@ -22,7 +22,7 @@ export interface ToggleContext {
 
 /**
  * A side effect that customizes the toggle for a companion VPN client, e.g.
- * quitting/reopening SecoClient or pausing/restoring Tailscale. Concerns run
+ * pausing/restoring Tailscale. Concerns run
  * around the core Kerio connect/disconnect action.
  */
 export interface ToggleConcern {
